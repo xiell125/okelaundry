@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>Source Code — OKE Laundry</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f4f9fe;
+      color: #0f172a;
+      padding: 32px 40px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    h1 { font-size: 20px; color: #1f7fb7; margin-bottom: 4px; }
+    .sub { font-size: 13px; color: #5b6b80; margin-bottom: 20px; line-height: 1.5; }
+    .file { font-size: 12px; font-weight: 700; color: #1f3a5b; margin: 16px 0 8px; }
+    pre {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 16px 18px;
+      border-radius: 12px;
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: 11.5px;
+      line-height: 1.55;
+      overflow: hidden;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .kw { color: #c792ea; }
+    .fn { color: #82aaff; }
+    .cm { color: #697098; font-style: italic; }
+    .st { color: #c3e88d; }
+    .num { color: #f78c6c; }
+    .footer {
+      margin-top: 18px;
+      font-size: 11px;
+      color: #5b6b80;
+      border-top: 1px solid #d9e6f2;
+      padding-top: 12px;
+    }
+    .footer a { color: #1f7fb7; }
+  </style>
+</head>
+<body>
+  <h1>3. SOURCE CODE (KODE PROGRAM) — OKE Laundry</h1>
+  <p class="sub">
+    Potongan algoritma inti: perhitungan jarak Haversine, biaya ongkir dinamis dari pengaturan mitra,
+    dan logika riwayat status pesanan (hanya dicatat saat status benar-benar berubah).
+  </p>
+
+  <div class="file">app/Http/Controllers/OrderController.php (cuplikan)</div>
+  <pre><span class="cm">/** Hitung jarak koordinat mitra → pelanggan (km) */</span>
+<span class="kw">private function</span> <span class="fn">haversine</span>($lat1, $lon1, $lat2, $lon2)
+{
+    $earthRadius = <span class="num">6371</span>;
+    $dLat = deg2rad($lat2 - $lat1);
+    $dLon = deg2rad($lon2 - $lon1);
+    $a = sin($dLat/<span class="num">2</span>)**<span class="num">2</span> + cos(deg2rad($lat1)) * cos(deg2rad($lat2))
+         * sin($dLon/<span class="num">2</span>) * sin($dLon/<span class="num">2</span>);
+    <span class="kw">return</span> $earthRadius * <span class="num">2</span> * asin(sqrt($a));
+}
+
+<span class="cm">/** Ongkir: gratis dalam radius, di luar × tarif/km */</span>
+<span class="kw">private function</span> <span class="fn">calculateShippingCost</span>($distance)
+{
+    $mitra = Setting::mitra();
+  <span class="kw">return</span> $distance &lt;= $mitra[<span class="st">'free_radius_km'</span>]
+      ? <span class="num">0</span>
+      : round(($distance - $mitra[<span class="st">'free_radius_km'</span>]) * $mitra[<span class="st">'cost_per_km'</span>]);
+}
+
+<span class="cm">/** Riwayat status hanya jika status/tahap proses berubah */</span>
+<span class="kw">private function</span> <span class="fn">orderStatusSnapshotChanged</span>(Order $order, OrderStatus $status, ?string $stage): bool
+{
+    <span class="kw">if</span> ($order->status?->status_name !== $status->status_name) <span class="kw">return true</span>;
+    <span class="kw">if</span> ($status->status_name === <span class="st">'proses'</span>) {
+        <span class="kw">return</span> $this->normalizeProcessStage($order->process_stage)
+            !== $this->normalizeProcessStage($stage);
+    }
+    <span class="kw">return false</span>; <span class="cm">// update catatan saja → tidak tambah riwayat</span>
+}
+
+<span class="cm">// Saat simpan order:</span>
+$distance = $this->haversine($mitra[<span class="st">'lat'</span>], $mitra[<span class="st">'lng'</span>], $customer->latitude, $customer->longitude);
+$shippingCost = $this->calculateShippingCost(round($distance));
+<span class="kw">if</span> ($order && $this->orderStatusSnapshotChanged($order, $status, $processStage)) {
+    OrderStatusHistory::create([...]);
+}</pre>
+
+  <div class="footer">
+    Aplikasi: <strong>OKE Laundry</strong> — Sistem Informasi Pelacakan &amp; Pengelolaan Pesanan Laundry Berbasis Web<br>
+    Stack: Laravel 13, PHP, MySQL, JavaScript &nbsp;|&nbsp;
+    Link source code: <a href="https://okelaundry.my.id">https://okelaundry.my.id</a> (deploy) / repositori lokal project
+  </div>
+</body>
+</html>

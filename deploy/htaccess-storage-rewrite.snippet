@@ -1,0 +1,5 @@
+# Tambahan untuk .htaccess di public_html (jika belum pakai STORAGE_URL_PATH di .env)
+# Redirect URL /storage/* ke symlink Laravel di public/storage/*
+<IfModule mod_rewrite.c>
+    RewriteRule ^storage/(.*)$ public/storage/$1 [L]
+</IfModule>

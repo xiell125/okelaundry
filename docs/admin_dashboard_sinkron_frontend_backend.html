@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OKELaundry - Admin Dashboard</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root{
+      --brand-deep:#6D0000;--brand-main:#8E0B0B;--brand-accent:#B31217;--brand-soft:#D62B2B;--django:#1FC7DA;
+      --blue:#4A67FF;--danger:#C62828;--text:#231F20;--muted:#6F6666;--line:#E8D9D9;--bg:#F7F3F0;--card:#FFFFFF;--shadow:0 10px 25px rgba(109,0,0,.08);
+      font-family:Inter,Segoe UI,Roboto,system-ui,sans-serif
+    }
+    *{box-sizing:border-box} body{margin:0;background:linear-gradient(180deg,#fbf8f6 0%,#f6f0ec 100%);color:var(--text)}
+    button,input,select,textarea{font:inherit}.hidden{display:none !important}.page-wrap{max-width:1280px;margin:0 auto;padding:24px}.screen{background:var(--card);border:1px solid #F0E3E3;border-radius:24px;overflow:hidden;box-shadow:var(--shadow)}
+    .django-bar{background:var(--django);color:#fff;padding:18px 28px;display:flex;justify-content:space-between;align-items:center;font-weight:700}.django-title{font-size:20px;color:#ffcf57}.django-meta{font-size:12px}
+    .brand-strip{background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,0) 45%),linear-gradient(90deg,var(--brand-deep),var(--brand-main),var(--brand-accent));color:#fff;padding:12px 28px;display:flex;justify-content:space-between;align-items:center}
+    .brand-mini{display:flex;align-items:center;gap:10px;font-weight:700}.brand-sub{font-size:14px;opacity:.95}.logo-dot{width:22px;height:22px;border-radius:50%;background:#fff1;border:2px solid #fff;box-shadow:inset 0 0 0 4px #ff8080}
+    .admin-shell{padding:26px 28px 34px;background:var(--bg)}.admin-title{margin:4px 0 18px;text-align:center;font-size:34px;letter-spacing:-0.03em}.sub-tabs{display:flex;gap:12px;justify-content:flex-start;flex-wrap:wrap;margin-bottom:16px}
+    .sub-tab,.stage-btn{border:none;border-radius:12px;padding:12px 18px;background:#d9d4d1;color:#332f2f;font-weight:700;cursor:pointer}.sub-tab.active{background:linear-gradient(135deg,var(--brand-main),var(--brand-soft));color:#fff}
+    .admin-tab-panel{display:none;margin-top:24px}.admin-tab-panel.active{display:block}.data-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:24px;align-items:start}.panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 6px 16px rgba(36,18,18,.04)}
+    .map-card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px}.map-card h4{margin:0 0 12px;font-size:20px}#adminMap{height:360px;border-radius:16px;overflow:hidden;background:#f4efec}.map-note{font-size:12px;color:#6e6666;margin-top:8px}
+    .input-main,.select-main,.textarea-main{width:100%;border:1px solid #dccfcf;border-radius:12px;padding:14px 16px;background:#fff;color:var(--text)}.textarea-main{min-height:96px;resize:vertical}.stack{display:grid;gap:10px}
+    .toolbar,.pair-actions,.stage-buttons{display:flex;gap:10px;flex-wrap:wrap}.btn-secondary,.btn-muted{border:none;border-radius:12px;padding:12px 16px;font-weight:700;cursor:pointer}.btn-secondary{background:linear-gradient(135deg,var(--brand-main),var(--brand-accent));color:#fff;box-shadow:0 10px 20px rgba(179,18,23,.18)}
+    .btn-muted{background:#f1ece9;color:#4d4444;border:1px solid #ddd0d0}.list-card{margin-top:16px;border:1px solid var(--line);border-radius:18px;background:#fff;padding:14px}.list-head{font-weight:700;margin-bottom:10px}.list{max-height:320px;overflow:auto;display:grid;gap:10px}.list-item{border:1px solid #eadfdf;border-radius:14px;padding:12px;background:#fff}
+    .list-actions{display:flex;gap:8px;margin-top:10px}.list-actions button{flex:1;padding:10px 12px;border-radius:10px;border:1px solid #ddcdcd;background:#faf5f5;cursor:pointer}.meta-muted{font-size:13px;color:var(--muted)}.order-grid{max-width:960px;margin:0 auto}.detail-box{padding:12px 0 4px}.stage-btn{background:#f3eded;border:1px solid #e4d2d2;padding:10px 14px}.stage-btn.active{background:var(--blue);color:#fff;border-color:var(--blue)}.stage-btn.reject{background:#fff2f2;color:var(--danger);border-color:#efc0c0}
+    .rekap-wrap{max-width:980px;margin:0 auto}.small-note{font-size:13px;color:var(--muted);margin-top:0;line-height:1.55}table{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;border:1px solid var(--line);margin-top:14px}th,td{padding:12px 14px;border-bottom:1px solid #f1e5e5;text-align:left;font-size:14px}th{background:#fff5f5;color:var(--brand-main);font-size:13px;text-transform:none}
+    .summary-card{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px;line-height:1.75}.footer-note{margin-top:24px;padding-top:16px;border-top:1px solid #efe0e0;font-size:12px;color:#7a6f6f}
+    @media (max-width:980px){.data-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <section class="screen">
+      <div class="django-bar"><div class="django-title">Django administration</div><div class="django-meta">WELCOME, FARISS. VIEW SITE / CHANGE PASSWORD / LOG OUT</div></div>
+      <div class="brand-strip"><div class="brand-mini"><span>OKELaundry</span><span class="logo-dot"></span></div><div class="brand-sub">Cuci Ekspres - Pasti Beres</div></div>
+      <div class="admin-shell">
+        <h2 class="admin-title">Admin Dashboard</h2>
+
+        <div id="panelDataCustomer" class="admin-tab-panel active">
+          <div class="data-grid">
+            <div>
+              <div class="map-card">
+                <h4>Peta Leaflet.js</h4>
+                <div id="adminMap"></div>
+                <div class="map-note">Zona hijau &lt; radius 2 km (gratis ongkir)</div>
+              </div>
+            </div>
+            <div>
+              <div class="panel">
+                <div class="sub-tabs">
+                  <button class="sub-tab sub-tab-nav active" data-target="data">Data Customer</button>
+                  <button class="sub-tab sub-tab-nav" data-target="order">Kelola Order</button>
+                  <button class="sub-tab sub-tab-nav" data-target="rekap">Rekap Pesanan</button>
+                </div>
+                <div class="stack">
+                  <input id="custName" class="input-main" placeholder="Nama Customer" />
+                  <input id="custPhone" class="input-main" placeholder="No Hp" />
+                  <input id="custAddr" class="input-main" placeholder="Alamat" />
+                </div>
+                <div class="toolbar" style="margin-top:12px">
+                  <button id="btnAddCust" class="btn-secondary">Tambah/Update Customer</button>
+                  <button id="btnUseMarker" class="btn-muted">Gunakan Titik</button>
+                  <button id="btnShowCust" class="btn-muted">Tampilkan</button>
+                </div>
+                <div class="list-card">
+                  <div class="list-head">Daftar Customer</div>
+                  <div id="custList" class="list"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="panelKelolaOrder" class="admin-tab-panel">
+          <div class="order-grid">
+            <div class="panel">
+              <div class="sub-tabs">
+                <button class="sub-tab sub-tab-nav" data-target="data">Data Customer</button>
+                <button class="sub-tab sub-tab-nav active" data-target="order">Kelola Order</button>
+                <button class="sub-tab sub-tab-nav" data-target="rekap">Rekap Pesanan</button>
+              </div>
+              <h4 style="margin-top:0">Kelola Order</h4>
+              <div class="stack">
+                <input id="orderNomor" class="input-main" placeholder="Buat no resi" />
+                <select id="orderCust" class="select-main"><option value="">Pilih Customer</option></select>
+                <select id="orderStatus" class="select-main">
+                  <option value="jemput">Jemput</option>
+                  <option value="proses">Proses</option>
+                  <option value="antar">Antar</option>
+                  <option value="selesai">Selesai</option>
+                  <option value="ditolak">Ditolak</option>
+                </select>
+              </div>
+
+              <div id="processStageContainer" class="detail-box hidden">
+                <div class="meta-muted">Detail Proses:</div>
+                <div class="stage-buttons" style="margin-top:8px">
+                  <button class="stage-btn" data-stage="cuci">Cuci</button>
+                  <button class="stage-btn" data-stage="kering">Kering</button>
+                  <button class="stage-btn" data-stage="setrika">Setrika</button>
+                  <button class="stage-btn reject" data-stage="ditolak">❌ Ditolak</button>
+                </div>
+              </div>
+
+              <textarea id="orderNote" class="textarea-main" placeholder="*Noted"></textarea>
+              <input id="orderJarak" class="input-main" placeholder="*5km (Marker Jarak otomatis / haversine)" readonly style="background:#f9f4f4;margin-top:10px" />
+              <div class="pair-actions" style="margin-top:12px">
+                <button id="btnAddOrder" class="btn-secondary">Tambah/Update Order</button>
+                <button id="btnClear" class="btn-muted">Reset Demo</button>
+              </div>
+
+              <div class="list-card">
+                <div class="list-head">Daftar Order</div>
+                <div id="orderList" class="list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="panelRekap" class="admin-tab-panel">
+          <div class="rekap-wrap">
+            <div class="panel">
+              <div class="sub-tabs">
+                <button class="sub-tab sub-tab-nav" data-target="data">Data Customer</button>
+                <button class="sub-tab sub-tab-nav" data-target="order">Kelola Order</button>
+                <button class="sub-tab sub-tab-nav active" data-target="rekap">Rekap Pesanan</button>
+              </div>
+              <h4 style="margin-top:0">Rekap Pesanan Per-Customer</h4>
+              <div class="small-note">Rekap otomatis berdasarkan semua data order/no resi yang sedang aktif. Setiap baris mewakili satu customer.</div>
+              <table id="rekapTable">
+                <thead>
+                  <tr><th>Customer</th><th>Jumlah Order</th><th>Total Biaya Ongkir</th><th>Rata-rata Jarak</th><th>Order Terakhir</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+              <div id="rekapSummary" class="summary-card"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-note">©2025 OKE Laundry. Header Django tetap dipertahankan, area bawahnya diselaraskan dengan tema merah Oke Laundry. Update customer dan order otomatis tersimpan ke localStorage agar portal customer ikut sinkron.</div>
+      </div>
+    </section>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const mitra = { lat: -6.39778, lng: 106.79769 };
+    let customers = JSON.parse(localStorage.getItem('cust') || '[]');
+    let orders = JSON.parse(localStorage.getItem('order') || '[]');
+    let lastPos = null;
+    let currentProcessStage = null;
+
+    const adminMap = L.map('adminMap').setView([mitra.lat, mitra.lng], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(adminMap);
+    L.circle([mitra.lat, mitra.lng], { radius: 2000, color: 'green', fillOpacity: 0.08 }).addTo(adminMap);
+    L.marker([mitra.lat, mitra.lng]).addTo(adminMap).bindPopup('OK Laundry');
+    let adminMarker = null;
+
+    function haversine(lat1, lon1, lat2, lon2){
+      const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2)**2 + Math.cos(lat1 * Math.PI/180) * Math.cos(lat2 * Math.PI/180) * Math.sin(dLon/2)**2;
+      return 2 * R * Math.asin(Math.sqrt(a));
+    }
+
+    const custName = document.getElementById('custName'), custPhone = document.getElementById('custPhone'), custAddr = document.getElementById('custAddr'),
+          orderNomor = document.getElementById('orderNomor'), orderCust = document.getElementById('orderCust'), orderStatus = document.getElementById('orderStatus'),
+          orderNote = document.getElementById('orderNote'), orderJarak = document.getElementById('orderJarak'), custList = document.getElementById('custList'),
+          orderList = document.getElementById('orderList'), processStageContainer = document.getElementById('processStageContainer'),
+          stageButtons = Array.from(document.querySelectorAll('.stage-btn'));
+
+    function saveAll(){
+      localStorage.setItem('cust', JSON.stringify(customers));
+      localStorage.setItem('order', JSON.stringify(orders));
+      localStorage.setItem('oke_sync', String(Date.now()));
+    }
+
+    adminMap.on('click', e => {
+      lastPos = e.latlng;
+      if (adminMarker) adminMap.removeLayer(adminMarker);
+      adminMarker = L.marker(e.latlng).addTo(adminMap);
+      const d = haversine(mitra.lat, mitra.lng, e.latlng.lat, e.latlng.lng);
+      const dist = Math.round(d), cost = dist <= 2 ? 0 : Math.round((dist - 2) * 3500);
+      orderJarak.value = dist + ' km';
+      adminMarker.bindPopup('Titik Pelanggan<br>Jarak: ' + dist + ' km<br>' + (cost > 0 ? 'Rp ' + cost.toLocaleString() : 'Gratis Ongkir (≤2km)')).openPopup();
+    });
+
+    function setMarkerOnAdminMap(pos, label){
+      if (!pos) return;
+      if (adminMarker) adminMap.removeLayer(adminMarker);
+      adminMarker = L.marker([pos.lat, pos.lng]).addTo(adminMap).bindPopup(label || 'Titik customer').openPopup();
+      adminMap.setView([pos.lat, pos.lng], 15);
+      lastPos = { lat: pos.lat, lng: pos.lng };
+      orderJarak.value = Math.round(haversine(mitra.lat, mitra.lng, pos.lat, pos.lng)) + ' km';
+    }
+
+    function renderCust(){
+      custList.innerHTML = '';
+      orderCust.innerHTML = '<option value="">Pilih Customer</option>';
+      customers.forEach((c, i) => {
+        const item = document.createElement('div');
+        item.className = 'list-item';
+        item.innerHTML = `<div style="font-weight:800">${c.name}</div><div class="meta-muted">${c.phone || '-'}</div><div class="meta-muted">${c.addr || '-'}</div><div class="list-actions"><button onclick="editCust(${i})">Edit</button><button onclick="delCust(${i})">Hapus</button></div>`;
+        custList.appendChild(item);
+        orderCust.innerHTML += `<option value="${i}">${c.name}</option>`;
+      });
+    }
+
+    window.editCust = function(i){
+      const c = customers[i];
+      custName.value = c.name; custPhone.value = c.phone || ''; custAddr.value = c.addr || '';
+      if (c.pos) setMarkerOnAdminMap(c.pos, c.name); else if (c.addr) showOnMap(c.addr);
+    };
+
+    window.delCust = function(i){ customers.splice(i, 1); saveAll(); renderCust(); renderOrder(); };
+
+    document.getElementById('btnAddCust').onclick = () => {
+      if (!custName.value.trim()) return alert('Nama customer wajib diisi');
+      const data = { name:custName.value.trim(), phone:custPhone.value.trim(), addr:custAddr.value.trim(), pos:lastPos ? { lat:lastPos.lat, lng:lastPos.lng } : null };
+      const idx = customers.findIndex(c => c.name.toLowerCase() === data.name.toLowerCase());
+      if (idx >= 0) customers[idx] = data; else customers.push(data);
+      saveAll(); renderCust(); custName.value = ''; custPhone.value = ''; custAddr.value = '';
+    };
+
+    document.getElementById('btnUseMarker').onclick = () => {
+      if (!lastPos) return alert('Klik peta dulu untuk memilih titik customer');
+      alert('Titik peta siap dipakai untuk customer aktif.');
+    };
+
+    document.getElementById('btnShowCust').onclick = () => {
+      if (!custAddr.value.trim()) return alert('Masukkan alamat dulu');
+      showOnMap(custAddr.value.trim());
+    };
+
+    async function showOnMap(address){
+      try {
+        const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(address));
+        const data = await res.json();
+        if (!data.length) return alert('Alamat tidak ditemukan di peta');
+        const pos = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+        setMarkerOnAdminMap(pos, 'Titik Alamat: ' + address);
+      } catch (e) {
+        console.error(e); alert('Gagal memuat peta alamat');
+      }
+    }
+
+    function renderOrder(){
+      orderList.innerHTML = '';
+      orders.forEach((o, i) => {
+        const statusText = o.status === 'proses' && o.processStage ? `${o.status} • ${o.processStage}` : o.status;
+        const cost = o.cost > 0 ? 'Rp ' + o.cost.toLocaleString() : 'Gratis Ongkir';
+        const item = document.createElement('div');
+        item.className = 'list-item';
+        item.innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><div style="font-weight:800">${o.nomor}</div><div class="meta-muted">${o.nama}</div><div class="meta-muted">${statusText} • ${cost}</div></div><div style="display:grid;gap:8px;min-width:84px"><button onclick="editOrder(${i})">Edit</button><button onclick="delOrder(${i})">Hapus</button></div></div>`;
+        orderList.appendChild(item);
+      });
+      buildRekap();
+    }
+
+    window.editOrder = function(i){
+      const o = orders[i];
+      orderNomor.value = o.nomor; orderCust.value = customers.findIndex(c => c.name === o.nama); orderStatus.value = o.status;
+      orderNote.value = o.note || ''; orderJarak.value = o.jarak ? o.jarak + ' km' : ''; currentProcessStage = o.processStage || null; syncProcessStageUI();
+    };
+
+    window.delOrder = function(i){ orders.splice(i,1); saveAll(); renderOrder(); };
+
+    function syncProcessStageUI(){
+      const show = orderStatus.value === 'proses';
+      processStageContainer.classList.toggle('hidden', !show);
+      stageButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.stage === currentProcessStage && show));
+    }
+
+    orderStatus.addEventListener('change', () => { if (orderStatus.value !== 'proses') currentProcessStage = null; syncProcessStageUI(); });
+
+    stageButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const stage = btn.dataset.stage;
+        if (stage === 'ditolak') { orderStatus.value = 'ditolak'; currentProcessStage = null; syncProcessStageUI(); return; }
+        orderStatus.value = 'proses'; currentProcessStage = stage; syncProcessStageUI();
+      });
+    });
+
+    document.getElementById('btnAddOrder').onclick = () => {
+      if (!orderNomor.value.trim() || orderCust.value === '') return alert('Lengkapi nomor order dan customer');
+      const cust = customers[orderCust.value], pos = cust.pos || lastPos;
+      const jarakVal = pos ? Math.round(haversine(mitra.lat, mitra.lng, pos.lat, pos.lng)) : Math.round(Math.random() * 5 + 1);
+      const costVal = jarakVal <= 2 ? 0 : Math.round((jarakVal - 2) * 3500);
+      const obj = { nomor:orderNomor.value.trim(), nama:cust.name, status:orderStatus.value, note:orderNote.value.trim(), jarak:jarakVal, cost:costVal, date:new Date().toLocaleString(), processStage:orderStatus.value === 'proses' ? currentProcessStage : null };
+      const idx = orders.findIndex(o => o.nomor.toLowerCase() === obj.nomor.toLowerCase());
+      if (idx >= 0) orders[idx] = obj; else orders.push(obj);
+      saveAll(); renderOrder(); orderNomor.value = ''; orderNote.value = ''; orderJarak.value = ''; currentProcessStage = null; orderStatus.value = 'jemput'; syncProcessStageUI();
+    };
+
+    document.getElementById('btnClear').onclick = () => {
+      if (!confirm('Hapus semua data demo?')) return;
+      localStorage.clear(); customers = []; orders = []; lastPos = null; currentProcessStage = null; renderCust(); renderOrder(); syncProcessStageUI();
+    };
+
+    const tabs = {
+      data: document.getElementById('panelDataCustomer'),
+      order: document.getElementById('panelKelolaOrder'),
+      rekap: document.getElementById('panelRekap')
+    };
+    const subTabNavs = Array.from(document.querySelectorAll('.sub-tab-nav'));
+
+    function activateAdminTab(key){
+      Object.entries(tabs).forEach(([name, panel]) => panel.classList.toggle('active', name === key));
+      subTabNavs.forEach(btn => btn.classList.toggle('active', btn.dataset.target === key));
+      if (key === 'data') setTimeout(() => adminMap.invalidateSize(), 100);
+      if (key === 'rekap') buildRekap();
+    }
+
+    subTabNavs.forEach(btn => {
+      btn.addEventListener('click', () => activateAdminTab(btn.dataset.target));
+    });
+
+    function buildRekap(){
+      const tbody = document.querySelector('#rekapTable tbody'), summary = document.getElementById('rekapSummary');
+      tbody.innerHTML = '';
+      const mapAgg = {}, statusCount = { jemput:0, proses:0, antar:0, selesai:0, ditolak:0 };
+      orders.forEach(o => {
+        if (!mapAgg[o.nama]) mapAgg[o.nama] = { nama:o.nama, jumlah:0, total:0, jarakTotal:0, last:null };
+        mapAgg[o.nama].jumlah += 1; mapAgg[o.nama].total += (o.cost || 0); mapAgg[o.nama].jarakTotal += (o.jarak || 0);
+        if (!mapAgg[o.nama].last || new Date(o.date) > new Date(mapAgg[o.nama].last)) mapAgg[o.nama].last = o.date;
+        if (statusCount[o.status] !== undefined) statusCount[o.status] += 1;
+      });
+      const list = Object.values(mapAgg);
+      if (!list.length) { tbody.innerHTML = '<tr><td colspan="5">Belum ada data order.</td></tr>'; summary.innerHTML = 'Belum ada data untuk direkap.'; return; }
+      let totalOrders = 0, totalOngkir = 0, totalJarak = 0;
+      list.forEach(m => {
+        const tr = document.createElement('tr'), rata = m.jumlah ? (m.jarakTotal / m.jumlah).toFixed(1) : '-';
+        tr.innerHTML = `<td>${m.nama}</td><td>${m.jumlah}</td><td>${m.total > 0 ? 'Rp ' + m.total.toLocaleString() : 'Gratis Ongkir'}</td><td>${rata} km</td><td>${m.last || '-'}</td>`;
+        tbody.appendChild(tr); totalOrders += m.jumlah; totalOngkir += m.total; totalJarak += m.jarakTotal;
+      });
+      summary.innerHTML = `<div>Total Semua Customer: <b>${totalOrders}</b> order</div><div>Total Ongkir: <b>${totalOngkir > 0 ? 'Rp ' + totalOngkir.toLocaleString() : 'Gratis Ongkir'}</b></div><div>Total Jarak Keseluruhan: <b>${totalJarak.toFixed(1)} km</b></div><div>Customer Aktif: <b>${list.length}</b> pelanggan</div><div style="margin-top:6px">Rekap Status: Jemput <b>${statusCount.jemput}</b> • Proses <b>${statusCount.proses}</b> • Antar <b>${statusCount.antar}</b> • Selesai <b>${statusCount.selesai}</b> • Ditolak <b>${statusCount.ditolak}</b></div>`;
+    }
+
+    renderCust(); renderOrder(); syncProcessStageUI();
+  </script>
+</body>
+</html>
